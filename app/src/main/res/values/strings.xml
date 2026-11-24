@@ -1,0 +1,4 @@
+<resources>
+    <string name="lock_accessibility_label">你要干啥 · 仅用于锁屏</string>
+    <string name="lock_accessibility_description">用于你选择的结束并锁屏，以及开启自动锁屏模式后的到时锁屏。仅调用系统锁屏动作，不读取屏幕内容，不模拟点击或手势。可随时在系统设置关闭。指纹解锁是否可用由系统决定。</string>
+</resources>

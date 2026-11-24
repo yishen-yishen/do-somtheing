@@ -1,0 +1,15 @@
+.gradle/
+.gradle-home/
+**/build/
+local.properties
+.idea/
+*.iml
+.DS_Store
+
+# Local delivery artifacts and signing material
+delivery/*.apk
+delivery/*.zip
+*.jks
+*.keystore
+*.p12
+*.pfx
