@@ -4,4 +4,4 @@
     android:canRetrieveWindowContent="false"
     android:canPerformGestures="false"
     android:isAccessibilityTool="false"
-    android:settingsActivity="com.example.niyaogansha.ui.MainActivity"/>
+    android:settingsActivity="com.mdashen.niyaogansha.ui.MainActivity"/>

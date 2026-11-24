@@ -25,7 +25,7 @@
 报告路径：
 
 - `app/build/reports/tests/testDebugUnitTest/index.html`
-- `app/build/test-results/testDebugUnitTest/TEST-com.example.niyaogansha.session.SessionStateTest.xml`
+- `app/build/test-results/testDebugUnitTest/TEST-com.mdashen.niyaogansha.session.SessionStateTest.xml`
 - `app/build/reports/lint-results-debug.html`
 
 ## 设备验证范围

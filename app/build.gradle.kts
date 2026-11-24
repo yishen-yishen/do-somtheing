@@ -1,9 +1,9 @@
 plugins { id("com.android.application"); id("org.jetbrains.kotlin.android"); id("org.jetbrains.kotlin.plugin.compose") }
 android {
-    namespace = "com.example.niyaogansha"
+    namespace = "com.mdashen.niyaogansha"
     compileSdk = 36
     buildToolsVersion = "36.0.0"
-    defaultConfig { applicationId = "com.example.niyaogansha"; minSdk = 31; targetSdk = 36; versionCode = 8; versionName = "0.5.2" }
+    defaultConfig { applicationId = "com.mdashen.niyaogansha"; minSdk = 31; targetSdk = 36; versionCode = 14; versionName = "0.6.4" }
     buildFeatures { compose = true }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
 
