@@ -1,0 +1,346 @@
+[
+  {
+    "id": "5ed90088-6222-41e9-91f6-74f0c2533be6",
+    "sequence": 9,
+    "source": "解锁后悬浮窗",
+    "created": 1795446650323,
+    "purpose": "ReminderCloseTe",
+    "started": 1795446656900,
+    "ended": 1795446740906,
+    "initial": 60000,
+    "budget": 60000,
+    "used": 84006,
+    "remaining": 0,
+    "extensions": 0,
+    "status": "ENDED",
+    "reason": "REMINDER_DISMISSED",
+    "checkpoint": 1795446740906,
+    "inputWait": 6577,
+    "estimated": false,
+    "events": [
+      {
+        "at": 1795446650323,
+        "title": "目的输入已显示",
+        "detail": ""
+      },
+      {
+        "at": 1795446656900,
+        "title": "开始使用",
+        "detail": "预计 1 分钟"
+      },
+      {
+        "at": 1795446717099,
+        "title": "倒计时到时",
+        "detail": "提醒待处理；实际亮屏使用时间仍记录"
+      },
+      {
+        "at": 1795446717113,
+        "title": "到时提醒",
+        "detail": "已请求通知/悬浮窗；延期 0/1"
+      },
+      {
+        "at": 1795446740906,
+        "title": "关闭提醒",
+        "detail": ""
+      }
+    ]
+  },
+  {
+    "id": "d345b796-00c7-4599-bdf7-e7b9f23849bf",
+    "sequence": 8,
+    "source": "解锁后悬浮窗",
+    "created": 1795446600579,
+    "purpose": "ForceStopTest",
+    "started": 1795446607087,
+    "ended": 1795446608072,
+    "initial": 60000,
+    "budget": 60000,
+    "used": 10,
+    "remaining": 59990,
+    "extensions": 0,
+    "status": "ENDED",
+    "reason": "USER_STOPPED",
+    "checkpoint": 1795446607097,
+    "inputWait": 6508,
+    "estimated": true,
+    "events": [
+      {
+        "at": 1795446600579,
+        "title": "目的输入已显示",
+        "detail": ""
+      },
+      {
+        "at": 1795446607087,
+        "title": "开始使用",
+        "detail": "预计 1 分钟"
+      },
+      {
+        "at": 1795446608714,
+        "title": "应用被停止（系统报告用户请求）",
+        "detail": "系统退出报告 reason=10，[FORCE STOP] stop com.example.niyaogansha due to from pid 5250；使用/剩余时长是末次快照，进程中断期间不可精确追溯。用户请求不能细分为强行停止或移除最近任务。"
+      }
+    ]
+  },
+  {
+    "id": "5da1c478-711a-4dfd-84aa-b8ea661610bf",
+    "sequence": 7,
+    "source": "解锁后悬浮窗",
+    "created": 1795446528621,
+    "purpose": "ProcessCrashTest",
+    "started": 1795446534702,
+    "ended": 1795446536579,
+    "initial": 60000,
+    "budget": 60000,
+    "used": 34,
+    "remaining": 59966,
+    "extensions": 0,
+    "status": "ENDED",
+    "reason": "APP_CRASH",
+    "checkpoint": 1795446534736,
+    "inputWait": 6081,
+    "estimated": true,
+    "events": [
+      {
+        "at": 1795446528621,
+        "title": "目的输入已显示",
+        "detail": ""
+      },
+      {
+        "at": 1795446534702,
+        "title": "开始使用",
+        "detail": "预计 1 分钟"
+      },
+      {
+        "at": 1795446537796,
+        "title": "App 崩溃（系统报告）",
+        "detail": "系统退出报告 reason=4，crash；使用/剩余时长是末次快照，进程中断期间不可精确追溯。用户请求不能细分为强行停止或移除最近任务。"
+      }
+    ]
+  },
+  {
+    "id": "f4152c87-0d31-472e-8528-2a91a0c5c7aa",
+    "sequence": 6,
+    "source": "解锁后悬浮窗",
+    "created": 1795446515819,
+    "purpose": null,
+    "started": null,
+    "ended": 1795446519876,
+    "initial": 5400000,
+    "budget": 5400000,
+    "used": 0,
+    "remaining": 5400000,
+    "extensions": 0,
+    "status": "ENDED",
+    "reason": "INPUT_SKIPPED",
+    "checkpoint": 1795446519876,
+    "inputWait": 4057,
+    "estimated": false,
+    "events": [
+      {
+        "at": 1795446515819,
+        "title": "目的输入已显示",
+        "detail": ""
+      },
+      {
+        "at": 1795446519876,
+        "title": "稍后填写 / 关闭（未开始）",
+        "detail": ""
+      }
+    ]
+  },
+  {
+    "id": "40201d88-2171-4481-9457-a070bf2fe09e",
+    "sequence": 5,
+    "source": "解锁后悬浮窗",
+    "created": 1795446340224,
+    "purpose": "ExpiryExtensionTest",
+    "started": 1795446345881,
+    "ended": 1795446473230,
+    "initial": 60000,
+    "budget": 360000,
+    "used": 127349,
+    "remaining": 259925,
+    "extensions": 1,
+    "status": "ENDED",
+    "reason": "USER_FINISHED",
+    "checkpoint": 1795446473230,
+    "inputWait": 5657,
+    "estimated": false,
+    "events": [
+      {
+        "at": 1795446340224,
+        "title": "目的输入已显示",
+        "detail": ""
+      },
+      {
+        "at": 1795446345881,
+        "title": "开始使用",
+        "detail": "预计 1 分钟"
+      },
+      {
+        "at": 1795446406144,
+        "title": "倒计时到时",
+        "detail": "提醒待处理；实际亮屏使用时间仍记录"
+      },
+      {
+        "at": 1795446406170,
+        "title": "到时提醒",
+        "detail": "已请求通知/悬浮窗；延期 0/1"
+      },
+      {
+        "at": 1795446433181,
+        "title": "延期",
+        "detail": "增加5分钟；本会话仅允许1次"
+      },
+      {
+        "at": 1795446473230,
+        "title": "主动点击结束",
+        "detail": ""
+      },
+      {
+        "at": 1795446473236,
+        "title": "锁屏请求已发出",
+        "detail": "尚待系统锁定确认"
+      },
+      {
+        "at": 1795446474207,
+        "title": "系统锁定已确认",
+        "detail": "keyguardLocked=true"
+      }
+    ]
+  },
+  {
+    "id": "7561f83c-b088-45bc-8a97-41048d5370df",
+    "sequence": 4,
+    "source": "解锁后悬浮窗",
+    "created": 1795446311744,
+    "purpose": null,
+    "started": null,
+    "ended": 1795446331622,
+    "initial": 5400000,
+    "budget": 5400000,
+    "used": 0,
+    "remaining": 5400000,
+    "extensions": 0,
+    "status": "ENDED",
+    "reason": "INPUT_SKIPPED",
+    "checkpoint": 1795446331622,
+    "inputWait": 19878,
+    "estimated": false,
+    "events": [
+      {
+        "at": 1795446311744,
+        "title": "目的输入已显示",
+        "detail": ""
+      },
+      {
+        "at": 1795446331622,
+        "title": "稍后填写 / 关闭（未开始）",
+        "detail": ""
+      }
+    ]
+  },
+  {
+    "id": "657035b3-0408-41a2-9308-6f143e00c749",
+    "sequence": 3,
+    "source": "解锁后悬浮窗",
+    "created": 1795446272234,
+    "purpose": "ManualL",
+    "started": 1795446278684,
+    "ended": 1795446282418,
+    "initial": 60000,
+    "budget": 60000,
+    "used": 3015,
+    "remaining": 56985,
+    "extensions": 0,
+    "status": "ENDED",
+    "reason": "SCREEN_LOCKED",
+    "checkpoint": 1795446282418,
+    "inputWait": 6450,
+    "estimated": false,
+    "events": [
+      {
+        "at": 1795446272234,
+        "title": "目的输入已显示",
+        "detail": ""
+      },
+      {
+        "at": 1795446278684,
+        "title": "开始使用",
+        "detail": "预计 1 分钟"
+      },
+      {
+        "at": 1795446281699,
+        "title": "暂停计时",
+        "detail": "熄屏暂停，尚未确认锁定"
+      },
+      {
+        "at": 1795446282418,
+        "title": "锁屏结束",
+        "detail": "系统 keyguard 已确认；不判定目的是否完成，也不推测是否为电源键或系统自动锁定"
+      }
+    ]
+  },
+  {
+    "id": "f42c2c16-053b-43b9-8c9e-c68b3ddc85b2",
+    "sequence": 2,
+    "source": "解锁后悬浮窗",
+    "created": 1795446267384,
+    "purpose": null,
+    "started": null,
+    "ended": 1795446269603,
+    "initial": 5400000,
+    "budget": 5400000,
+    "used": 0,
+    "remaining": 5400000,
+    "extensions": 0,
+    "status": "ENDED",
+    "reason": "INPUT_SKIPPED",
+    "checkpoint": 1795446269603,
+    "inputWait": 2219,
+    "estimated": false,
+    "events": [
+      {
+        "at": 1795446267384,
+        "title": "目的输入已显示",
+        "detail": ""
+      },
+      {
+        "at": 1795446269603,
+        "title": "稍后填写 / 关闭（未开始）",
+        "detail": ""
+      }
+    ]
+  },
+  {
+    "id": "3004f39f-93ab-4bec-9529-ae13ea8ad8b7",
+    "sequence": 1,
+    "source": "解锁后悬浮窗",
+    "created": 1795446232923,
+    "purpose": null,
+    "started": null,
+    "ended": 1795446235248,
+    "initial": 5400000,
+    "budget": 5400000,
+    "used": 0,
+    "remaining": 5400000,
+    "extensions": 0,
+    "status": "ENDED",
+    "reason": "INPUT_SKIPPED",
+    "checkpoint": 1795446235248,
+    "inputWait": 2325,
+    "estimated": false,
+    "events": [
+      {
+        "at": 1795446232923,
+        "title": "目的输入已显示",
+        "detail": ""
+      },
+      {
+        "at": 1795446235248,
+        "title": "稍后填写 / 关闭（未开始）",
+        "detail": ""
+      }
+    ]
+  }
+]
