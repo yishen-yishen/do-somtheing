@@ -1,15 +1,27 @@
+# Gradle, Kotlin and Android Studio
 .gradle/
 .gradle-home/
+.kotlin/
 **/build/
 local.properties
 .idea/
 *.iml
 .DS_Store
 
-# Local delivery artifacts and signing material
-delivery/*.apk
-delivery/*.zip
+# Local configuration and signing material
+.env
+.env.*
+!.env.example
+keystore.properties
+signing.properties
 *.jks
 *.keystore
 *.p12
 *.pfx
+*.key
+
+# Generated Android packages and local delivery archives
+*.apk
+*.aab
+*.apks
+/delivery/*.zip

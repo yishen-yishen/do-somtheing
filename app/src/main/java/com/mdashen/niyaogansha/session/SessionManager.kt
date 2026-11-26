@@ -198,9 +198,36 @@ class SessionManager(context: Context, private val prefs: AppPreferences, privat
             finally { loadingHistory.value=false }
         }
     }
-    fun update(o: Options) { require(DurationPresets.isValid(o.quickMinutes)); options.value=o; log.enabled=o.debug; optionSaves.trySend(o to null) }
+    fun update(transform: (Options) -> Options) {
+        val next = transform(options.value)
+        options.value = next
+        log.enabled = next.debug
+        optionSaves.trySend(next to null)
+    }
+
     suspend fun updateQuickMinutes(minutes: List<Int>) {
-        require(DurationPresets.isValid(minutes)); val next=options.value.copy(quickMinutes=minutes.toList()); options.value=next
-        val ack=CompletableDeferred<Unit>(); optionSaves.send(next to ack); ack.await()
+        require(DurationPresets.isValid(minutes))
+        savePresetOptions(options.value.copy(quickMinutes = minutes.toList()))
+    }
+
+    suspend fun updateQuickPurposes(purposes: List<String>) {
+        require(validQuickPurposes(purposes))
+        val current = options.value
+        val order = if (current.quickPurposes == purposes) current.recentPurposeIndices else emptyList()
+        savePresetOptions(current.copy(quickPurposes = purposes.toList(), recentPurposeIndices = order))
+    }
+
+    fun selectQuickPurpose(index: Int, purpose: String) {
+        val current = options.value
+        if (current.quickPurposes.getOrNull(index) != purpose) return
+        val order = listOf(index) + current.recentPurposeIndices.filter { it != index }
+        if (order != current.recentPurposeIndices) update { it.copy(recentPurposeIndices = order) }
+    }
+
+    private suspend fun savePresetOptions(next: Options) {
+        options.value = next
+        val ack = CompletableDeferred<Unit>()
+        optionSaves.send(next to ack)
+        ack.await()
     }
 }

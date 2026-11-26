@@ -159,6 +159,24 @@ class OverlayManager(
         if (kind == "input") { refreshInputPresets(); return }
         val p = panel(); text(p, "你要干啥？", 25f)
         val purpose = EditText(c).apply { hint = "这次拿起手机，打算做什么？"; maxLines = 3; inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE; filters = arrayOf(android.text.InputFilter.LengthFilter(200)) }; p.addView(purpose)
+        val options = c.app.manager.options.value
+        if (options.quickPurposes.isNotEmpty()) {
+            val row = LinearLayout(c)
+            options.orderedPurposeIndices.forEach { index ->
+                val preset = options.quickPurposes[index]
+                row.addView(Button(c).apply {
+                    text = preset
+                    isAllCaps = false
+                    setSingleLine(true)
+                    setOnClickListener {
+                        purpose.setText(preset)
+                        purpose.setSelection(purpose.length())
+                        c.app.manager.selectQuickPurpose(index, preset)
+                    }
+                }, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(4) })
+            }
+            p.addView(HorizontalScrollView(c).apply { addView(row) })
+        }
         val custom = EditText(c).apply {
             hint = "1～180"; inputType = android.text.InputType.TYPE_CLASS_NUMBER
             contentDescription = "预计使用时长，单位分钟，范围1至180分钟"

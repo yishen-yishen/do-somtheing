@@ -10,6 +10,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import com.mdashen.niyaogansha.accessibility.LockAccessibilityService
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -19,12 +20,14 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
+import com.mdashen.niyaogansha.R
 import com.mdashen.niyaogansha.app
 import com.mdashen.niyaogansha.data.Options
 import com.mdashen.niyaogansha.data.DurationPresets
@@ -32,6 +35,13 @@ import com.mdashen.niyaogansha.service.SessionService
 import com.mdashen.niyaogansha.session.*
 import com.mdashen.niyaogansha.system.PermissionManager
 import kotlinx.coroutines.delay
+
+private val navigationTabs = listOf(
+    "首页" to R.drawable.ic_nav_home,
+    "设置" to R.drawable.ic_nav_settings,
+    "会话日志" to R.drawable.ic_nav_history,
+    "调试日志" to R.drawable.ic_nav_debug
+)
 
 class MainActivity : ComponentActivity() {
     private var revision by mutableIntStateOf(0)
@@ -62,20 +72,30 @@ class MainActivity : ComponentActivity() {
                 LaunchedEffect(Unit) { lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { while(true) { now=SystemClock.elapsedRealtime(); delay(1000) } } }
                 val accessibilityConnected by LockAccessibilityService.connected.collectAsStateWithLifecycle()
                 val permissions=remember(revision,accessibilityConnected) { PermissionManager(this) }
-                Scaffold(bottomBar={ NavigationBar { (if(ready && options.debug) listOf(0,1,2,3) else listOf(0,1,2)).forEach { i ->
-                    NavigationBarItem(selected=activeTab==i,onClick={tab=i}, icon={Text(listOf("◎","⚙","◷","≡")[i])},label={Text(listOf("首页","设置","会话日志","调试日志")[i])})
-                } } }) { padding ->
+                Scaffold(bottomBar = {
+                    NavigationBar {
+                        val visibleTabs = if (ready && options.debug) navigationTabs else navigationTabs.take(3)
+                        visibleTabs.forEachIndexed { index, (label, icon) ->
+                            NavigationBarItem(
+                                selected = activeTab == index,
+                                onClick = { tab = index },
+                                icon = { Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(24.dp)) },
+                                label = { Text(label) }
+                            )
+                        }
+                    }
+                }) { padding ->
                     if (activeTab==2) {
                         SessionHistoryScreen(records,recordCount,state,now,historyError,loadingHistory,{app.manager.loadMoreHistory()},Modifier.padding(padding))
                     } else if(activeTab==1) {
                         if(!ready) CircularProgressIndicator(Modifier.padding(padding).padding(22.dp))
                         else SettingsScreen(options,permissions,packageName,::systemPage,::notificationSettings,
-                            {app.manager.update(it)},{app.manager.updateQuickMinutes(it)},Modifier.padding(padding))
+                            app.manager::update, app.manager::updateQuickMinutes, app.manager::updateQuickPurposes, Modifier.padding(padding))
                     } else Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(22.dp), verticalArrangement=Arrangement.spacedBy(14.dp)) {
                         Text(if(activeTab==0) "你要干啥" else "调试日志", style=MaterialTheme.typography.headlineLarge,fontWeight=FontWeight.Bold)
                         if(!ready) { CircularProgressIndicator(); return@Column }
                         when(activeTab) {
-                            0 -> HomeScreen(state,now,running,permissions,options.quickMinutes)
+                            0 -> HomeScreen(state,now,running,permissions,options)
                             3 -> {
                                 Text("日志仅保存在本机，包含输入的目的。导出前请检查隐私内容。",style=MaterialTheme.typography.bodySmall)
                                 Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
@@ -91,7 +111,7 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
-    @Composable private fun HomeScreen(s:SessionState, now:Long, running:Boolean, p:PermissionManager, quickMinutes:List<Int>) {
+    @Composable private fun HomeScreen(s:SessionState, now:Long, running:Boolean, p:PermissionManager, options:Options) {
         Text("拿起手机之前，给这段时间一个目的。",color=MaterialTheme.colorScheme.primary)
         Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(18.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
             Text(if(running) "● 监听运行中" else "○ 监听已停止",style=MaterialTheme.typography.titleLarge)
@@ -133,7 +153,7 @@ class MainActivity : ComponentActivity() {
         OutlinedButton(onClick={command(SessionService.TEST)},Modifier.fillMaxWidth()) { Text(if(s.phase==Phase.PAUSED) "恢复会话 / 测试悬浮窗" else "手动测试目的输入悬浮窗") }
         if(s.phase==Phase.IDLE) {
             Text("开始一次有目的的使用",style=MaterialTheme.typography.titleLarge)
-            PurposeForm(quickMinutes) { text,n -> command(SessionService.BEGIN) { putExtra("purpose",text); putExtra("minutes",n) } }
+            PurposeForm(options, app.manager::selectQuickPurpose) { text,n -> command(SessionService.BEGIN) { putExtra("purpose",text); putExtra("minutes",n) } }
             Text("悬浮窗不可用时，可以在这里开始会话。",style=MaterialTheme.typography.bodySmall)
         } else {
             Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(20.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
@@ -180,12 +200,25 @@ class MainActivity : ComponentActivity() {
 
 @Composable private fun rememberSaveableIntState(): MutableIntState = androidx.compose.runtime.saveable.rememberSaveable { mutableIntStateOf(0) }
 @OptIn(ExperimentalLayoutApi::class)
-@Composable internal fun PurposeForm(quickMinutes:List<Int>,enabled:Boolean = true,onStart:(String,Int)->Unit) {
+@Composable internal fun PurposeForm(options: Options, onSelectPurpose: (Int, String) -> Unit, onStart: (String, Int) -> Unit) {
+    val quickMinutes = options.quickMinutes
+    val purposeOrder = remember(options.quickPurposes) { options.orderedPurposeIndices }
     var purpose by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
     var minutes by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(DurationPresets.initialMinutes(quickMinutes).toString()) }
     var error by remember { mutableStateOf(false) }
-    OutlinedTextField(value=purpose,enabled=enabled,onValueChange={purpose=it.take(200)},label={Text("本次使用手机的目的")},isError=error && purpose.isBlank(),modifier=Modifier.fillMaxWidth())
-    FlowRow(horizontalArrangement=Arrangement.spacedBy(6.dp),verticalArrangement=Arrangement.spacedBy(4.dp)) { quickMinutes.forEach { n -> FilterChip(selected=minutes.toIntOrNull()==n,enabled=enabled,onClick={minutes=n.toString()},label={Text(DurationPresets.label(n))}) } }
-    OutlinedTextField(value=minutes,enabled=enabled,onValueChange={minutes=it.take(3)},label={Text("预计时长（1～180 分钟）")},suffix={Text("分钟")},keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number),isError=error && (minutes.toIntOrNull() !in 1..180),modifier=Modifier.fillMaxWidth())
-    Button(enabled=enabled,onClick={val n=minutes.toIntOrNull(); error=purpose.isBlank() || n==null || n !in 1..180; if(!error) onStart(purpose.trim(),n!!)},modifier=Modifier.fillMaxWidth()) { Text("开始使用") }
+    OutlinedTextField(value=purpose,onValueChange={purpose=it.take(200)},label={Text("本次使用手机的目的")},isError=error && purpose.isBlank(),modifier=Modifier.fillMaxWidth())
+    if (purposeOrder.isNotEmpty()) {
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            purposeOrder.forEach { index ->
+                val preset = options.quickPurposes[index]
+                FilterChip(selected = purpose == preset, onClick = {
+                    purpose = preset
+                    onSelectPurpose(index, preset)
+                }, label = { Text(preset, maxLines = 1) })
+            }
+        }
+    }
+    FlowRow(horizontalArrangement=Arrangement.spacedBy(6.dp),verticalArrangement=Arrangement.spacedBy(4.dp)) { quickMinutes.forEach { n -> FilterChip(selected=minutes.toIntOrNull()==n,onClick={minutes=n.toString()},label={Text(DurationPresets.label(n))}) } }
+    OutlinedTextField(value=minutes,onValueChange={minutes=it.take(3)},label={Text("预计时长（1～180 分钟）")},suffix={Text("分钟")},keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number),isError=error && (minutes.toIntOrNull() !in 1..180),modifier=Modifier.fillMaxWidth())
+    Button(onClick={val n=minutes.toIntOrNull(); error=purpose.isBlank() || n==null || n !in 1..180; if(!error) onStart(purpose.trim(),n!!)},modifier=Modifier.fillMaxWidth()) { Text("开始使用") }
 }
