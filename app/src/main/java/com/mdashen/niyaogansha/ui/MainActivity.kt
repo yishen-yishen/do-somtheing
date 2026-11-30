@@ -86,7 +86,12 @@ class MainActivity : ComponentActivity() {
                     }
                 }) { padding ->
                     if (activeTab==2) {
-                        SessionHistoryScreen(records,recordCount,state,now,historyError,loadingHistory,{app.manager.loadMoreHistory()},Modifier.padding(padding))
+                        val summaryRevision by app.manager.summaryRevision.collectAsStateWithLifecycle()
+                        SessionHistoryScreen(
+                            records, recordCount, state, now, historyError, loadingHistory,
+                            app.manager::loadMoreHistory, summaryRevision, app.manager::loadSummary,
+                            Modifier.padding(padding)
+                        )
                     } else if(activeTab==1) {
                         if(!ready) CircularProgressIndicator(Modifier.padding(padding).padding(22.dp))
                         else SettingsScreen(options,permissions,packageName,::systemPage,::notificationSettings,

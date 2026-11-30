@@ -3,7 +3,7 @@ android {
     namespace = "com.mdashen.niyaogansha"
     compileSdk = 36
     buildToolsVersion = "36.0.0"
-    defaultConfig { applicationId = "com.mdashen.niyaogansha"; minSdk = 31; targetSdk = 36; versionCode = 14; versionName = "0.0.1-beta" }
+    defaultConfig { applicationId = "com.mdashen.niyaogansha"; minSdk = 31; targetSdk = 36; versionCode = 15; versionName = "0.0.1" }
     buildFeatures { compose = true }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
 

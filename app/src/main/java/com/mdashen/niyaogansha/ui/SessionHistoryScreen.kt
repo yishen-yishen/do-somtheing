@@ -1,16 +1,20 @@
 package com.mdashen.niyaogansha.ui
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.mdashen.niyaogansha.data.DurationPresets
 import com.mdashen.niyaogansha.session.*
+import kotlinx.coroutines.CancellationException
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -24,20 +28,90 @@ private fun duration(ms: Long): String {
 @Composable
 internal fun SessionHistoryScreen(
     records: List<SessionRecord>, total: Int, state: SessionState, now: Long,
-    error: String?, loading: Boolean, onLoadMore: () -> Unit, modifier: Modifier = Modifier
+    error: String?, loading: Boolean, onLoadMore: () -> Unit,
+    summaryRevision: Long, loadSummary: suspend (HistoryPeriod, Boolean) -> List<HistoryBucket>,
+    modifier: Modifier = Modifier
 ) {
-    LazyColumn(modifier.fillMaxSize(),contentPadding=PaddingValues(22.dp),verticalArrangement=Arrangement.spacedBy(14.dp)) {
-        item {
-            Text("会话日志",style=MaterialTheme.typography.headlineLarge,fontWeight=FontWeight.Bold)
-            Spacer(Modifier.height(8.dp))
-            Text("共 $total 条 · 按发生先后倒序 · 仅保存在本机",style=MaterialTheme.typography.bodySmall)
-            Text("未填写目的也会记录；“锁屏结束”不代表事情已完成。调试日志开关不影响此处。",style=MaterialTheme.typography.bodySmall)
+    var period by rememberSaveable { mutableStateOf<HistoryPeriod?>(null) }
+    var excludeBlank by rememberSaveable { mutableStateOf(false) }
+    val selected = period
+    var summary by remember(selected, excludeBlank) { mutableStateOf<List<HistoryBucket>?>(null) }
+    var summaryError by remember(selected, excludeBlank) { mutableStateOf(false) }
+    var retry by remember { mutableIntStateOf(0) }
+    LaunchedEffect(selected, excludeBlank, summaryRevision, retry) {
+        if (selected != null) {
+            summaryError = false
+            try {
+                summary = loadSummary(selected, excludeBlank)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                summaryError = true
+            }
         }
-        if(error!=null) item { Text(error,color=MaterialTheme.colorScheme.error) }
-        if(records.isEmpty()) item { Text("暂无会话记录。开始使用或关闭一次目的输入页后，会在这里显示。") }
-        items(records,key={it.id}) { record -> SessionHistoryCard(record,state,now) }
-        if(total>records.size) item {
-            OutlinedButton(onClick=onLoadMore,enabled=!loading,modifier=Modifier.fillMaxWidth()) { Text(if(loading) "加载中…" else "加载更早记录（已显示 ${records.size}/$total）") }
+    }
+
+    val visibleRecords = if (excludeBlank) records.filter { !it.purpose.isNullOrBlank() } else records
+    LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(22.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        item {
+            Text("会话日志", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                FilterChip(selected == null, onClick = { period = null }, label = { Text("明细") })
+                HistoryPeriod.entries.forEach { option ->
+                    FilterChip(selected == option, onClick = { period = option }, label = { Text(option.label) })
+                }
+            }
+            Row(
+                Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("排除未填写目的", Modifier.weight(1f))
+                Switch(excludeBlank, onCheckedChange = { excludeBlank = it })
+            }
+            Text(
+                if (selected == null) "共 $total 条记录 · 按发生先后倒序"
+                else "按会话开始日归类，只汇总已结束会话。",
+                style = MaterialTheme.typography.bodySmall
+            )
+        }
+        if (error != null) item { Text(error, color = MaterialTheme.colorScheme.error) }
+        if (selected == null) {
+            if (visibleRecords.isEmpty()) item {
+                Text(if (excludeBlank) "当前没有符合条件的记录。" else "暂无会话记录。")
+            }
+            items(visibleRecords, key = { it.id }) { record -> SessionHistoryCard(record, state, now) }
+            if (total > records.size) item {
+                OutlinedButton(onClick = onLoadMore, enabled = !loading, modifier = Modifier.fillMaxWidth()) {
+                    Text(if (loading) "加载中…" else "加载更早记录（已加载 ${records.size}/$total）")
+                }
+            }
+        } else {
+            val buckets = summary
+            when {
+                summaryError -> item {
+                    Text("暂时无法加载汇总。", color = MaterialTheme.colorScheme.error)
+                    TextButton(onClick = { retry++ }) { Text("重试") }
+                }
+                buckets == null -> item { CircularProgressIndicator() }
+                buckets.isEmpty() -> item { Text("没有符合条件的已结束会话。") }
+                else -> buckets.forEach { bucket ->
+                    item(key = "period-${bucket.start}") {
+                        Text(selected.title(bucket.start), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    }
+                    items(bucket.purposes) { total ->
+                        Card(Modifier.fillMaxWidth()) {
+                            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(total.purpose ?: "未填写目的", style = MaterialTheme.typography.titleMedium)
+                                Text("共 ${total.count} 次 · 总计 ${duration(total.usedMs)}${if (total.estimated) "（含估算）" else ""}",
+                                    style = MaterialTheme.typography.bodyMedium)
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }

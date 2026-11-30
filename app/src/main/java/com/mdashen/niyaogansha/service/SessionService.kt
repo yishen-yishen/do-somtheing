@@ -84,6 +84,7 @@ class SessionService : Service() {
                 while(isActive) {
                     val now=SystemClock.elapsedRealtime(); checkPermissions()
                     if(!ScreenStateMonitor(this@SessionService).unlocked) {
+                        notifications.clearLiveCountdown()
                         m.pause(); overlay.hide()
                         if(keyguard.isKeyguardLocked) confirmedLock(state.id)
                     } else { m.tick(); render() }
@@ -103,7 +104,7 @@ class SessionService : Service() {
                     overlay.resetDismissed(); suppressed=false; lastFallback=""
                     if(m.state.value.phase==Phase.IDLE) overlay.input() else { m.resume(); render() }
                 }
-                HIDE -> { suppressed=true; m.interruptPrompt("进入系统权限/文件选择页面"); overlay.hide(); log.log("OVERLAY_HIDE","系统设置引导") }
+                HIDE -> { notifications.clearLiveCountdown(); suppressed=true; m.interruptPrompt("进入系统权限/文件选择页面"); overlay.hide(); log.log("OVERLAY_HIDE","系统设置引导") }
                 RETURN -> { suppressed=false; lastFallback=""; checkPermissions(); render() }
                 END -> finish(false)
                 LOCK -> finish(true)
@@ -126,6 +127,7 @@ class SessionService : Service() {
         log.log(action.substringAfterLast('.'))
         when(action) {
             Intent.ACTION_SCREEN_OFF -> {
+                notifications.clearLiveCountdown()
                 lockCheck?.cancel()
                 val id=m.state.value.id
                 m.pause(); m.interruptPrompt("熄屏时尚未开始会话")
@@ -180,8 +182,16 @@ class SessionService : Service() {
         if(text!=lastFallback) { lastFallback=text; m.noteEvent("通知/首页降级",text); notifications.alert(text) }
     }
     private fun render() {
-        if(suppressed || !ScreenStateMonitor(this).unlocked) return
         val s=m.state.value
+        if (suppressed || !ScreenStateMonitor(this).unlocked) {
+            notifications.clearLiveCountdown()
+            return
+        }
+        if (s.phase == Phase.RUNNING && !finishing && notifications.showLiveCountdown(s)) {
+            if (overlay.hasWindow()) overlay.hide()
+            return
+        }
+        if (s.phase != Phase.RUNNING) notifications.clearLiveCountdown()
         if(s.phase==Phase.EXPIRED && !handledExpiry) {
             handledExpiry=true
             notifications.alert("时间到了，你原本打算做的事情完成了吗？点击管理会话")
@@ -201,6 +211,7 @@ class SessionService : Service() {
         finishing=true
         scope.launch {
             try {
+                notifications.clearLiveCountdown()
                 overlay.hide()
                 val id=m.end(reason,note,selectedMinutes)
                 notifications.clearAlert(); handledExpiry=false
@@ -228,6 +239,7 @@ class SessionService : Service() {
         m.endInBackground(EndReason.SERVICE_INTERRUPTED,"收到 Service.onDestroy；没有更多证据判断具体终止原因")
         if(registered) unregisterReceiver(receiver)
         runCatching { getSystemService(android.app.AppOpsManager::class.java).stopWatchingMode(appOpsWatcher) }
+        notifications.clearLiveCountdown()
         overlay.hide(); m.running.value=false; scope.cancel(); log.log("SERVICE_DESTROY","服务销毁；系统强杀未必有此回调")
         super.onDestroy()
     }

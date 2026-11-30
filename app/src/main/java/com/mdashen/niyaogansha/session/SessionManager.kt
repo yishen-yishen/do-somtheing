@@ -10,6 +10,7 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import java.util.UUID
+import java.time.ZoneId
 
 /** All mutations are on Main; a single writer atomically commits runtime and history. */
 class SessionManager(context: Context, private val prefs: AppPreferences, private val log: DebugLogger) {
@@ -26,6 +27,7 @@ class SessionManager(context: Context, private val prefs: AppPreferences, privat
     val currentRecord = MutableStateFlow<SessionRecord?>(null)
     val records = MutableStateFlow<List<SessionRecord>>(emptyList())
     val recordCount = MutableStateFlow(0)
+    val summaryRevision = MutableStateFlow(0L)
     val historyError = MutableStateFlow<String?>(null)
     val loadingHistory = MutableStateFlow(false)
     val options = MutableStateFlow(Options())
@@ -70,6 +72,7 @@ class SessionManager(context: Context, private val prefs: AppPreferences, privat
             initialized.await()
             for (save in saves) try {
                 withContext(Dispatchers.IO) { repository.save(save.runtime,save.record) }
+                if (save.record?.status == RecordStatus.ENDED) summaryRevision.value++
                 historyError.value = null; save.ack?.complete(Unit)
             } catch (e: Exception) {
                 historyError.value = "会话记录尚未保存：${e.message}"
@@ -187,6 +190,11 @@ class SessionManager(context: Context, private val prefs: AppPreferences, privat
             enqueue(record.event(System.currentTimeMillis(),title,note))
         }
     }
+    internal suspend fun loadSummary(period: HistoryPeriod, excludeBlank: Boolean): List<HistoryBucket> {
+        initialized.await()
+        return withContext(Dispatchers.IO) { repository.summarize(period, excludeBlank, ZoneId.systemDefault()) }
+    }
+
     fun loadMoreHistory() {
         if(loadingHistory.value) return
         loadingHistory.value=true; loadedLimit+=50

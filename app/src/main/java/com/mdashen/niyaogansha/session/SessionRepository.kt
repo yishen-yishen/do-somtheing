@@ -5,6 +5,7 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import org.json.JSONArray
 import org.json.JSONObject
+import java.time.ZoneId
 
 /** Settings stay in DataStore. Session snapshot and its journal row commit in one SQLite transaction. */
 class SessionRepository(context: Context) : SQLiteOpenHelper(context, "sessions.db", null, 1) {
@@ -26,6 +27,20 @@ class SessionRepository(context: Context) : SQLiteOpenHelper(context, "sessions.
     fun recent(limit: Int): List<SessionRecord> = readableDatabase.rawQuery("SELECT payload FROM sessions ORDER BY seq DESC LIMIT ?", arrayOf(limit.toString())).use {
         buildList { while(it.moveToNext()) add(readRecord(JSONObject(it.getString(0)))) }
     }
+    internal fun summarize(period: HistoryPeriod, excludeBlank: Boolean, zone: ZoneId): List<HistoryBucket> =
+        readableDatabase.rawQuery("SELECT payload FROM sessions", null).use { cursor ->
+            val completed = sequence {
+                while (cursor.moveToNext()) {
+                    val row = JSONObject(cursor.getString(0))
+                    if (row.getString("status") != RecordStatus.ENDED.name) continue
+                    yield(HistorySummaryEntry(
+                        row.nullLong("started") ?: row.getLong("created"),
+                        row.nullString("purpose"), row.getLong("used"), row.getBoolean("estimated")
+                    ))
+                }
+            }
+            summarizeHistory(completed, period, excludeBlank, zone)
+        }
     fun count(): Int = readableDatabase.rawQuery("SELECT COUNT(*) FROM sessions", null).use { it.moveToFirst(); it.getInt(0) }
     fun maxSequence(): Long = readableDatabase.rawQuery("SELECT COALESCE(MAX(seq),0) FROM sessions", null).use { it.moveToFirst(); it.getLong(0) }
     fun save(runtime: Runtime, record: SessionRecord?) {

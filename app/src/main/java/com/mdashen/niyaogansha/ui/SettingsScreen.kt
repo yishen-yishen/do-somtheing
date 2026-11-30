@@ -2,6 +2,7 @@ package com.mdashen.niyaogansha.ui
 
 import android.content.Intent
 import android.net.Uri
+import com.mdashen.niyaogansha.service.Notifications
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
@@ -75,6 +76,14 @@ internal fun SettingsScreen(
                     }
                     OutlinedButton(onClick=onNotifications,modifier=Modifier.fillMaxWidth()) {
                         Text("通知：${if(permissions.notifications) "已开启 · 管理" else "去开启"}")
+                    }
+                    if (Notifications.supportsLiveCountdown()) {
+                        OutlinedButton(onClick = {
+                            onSystemPage(Intent(Settings.ACTION_APP_NOTIFICATION_PROMOTION_SETTINGS)
+                                .putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
+                        }, modifier = Modifier.fillMaxWidth()) { Text("实时倒计时 · 系统设置") }
+                        Text("开启实时通知后，支持的 OPPO 手机可在状态栏显示倒计时。不可用时继续使用悬浮窗。",
+                            style = MaterialTheme.typography.bodySmall)
                     }
                     Text("系统授权可随时撤销。",style=MaterialTheme.typography.bodySmall)
                 }
